@@ -3,6 +3,8 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>jellyfin_ani_sync</RootNamespace>
+        <AssemblyVersion>4.8.0.0</AssemblyVersion>
+        <FileVersion>4.8.0.0</FileVersion>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
@@ -35,6 +37,8 @@
         <EmbeddedResource Include="Configuration\ManualSync.html"/>
         <None Remove="Configuration\ManualSyncJs.js"/>
         <EmbeddedResource Include="Configuration\ManualSyncJs.js"/>
+        <None Remove="Configuration\AniListClient.js"/>
+        <EmbeddedResource Include="Configuration\AniListClient.js"/>
     </ItemGroup>
 
     <ItemGroup>

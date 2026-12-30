@@ -71,5 +71,16 @@ namespace jellyfin_ani_sync.Configuration {
         /// The custom domain for the Shikimori provider.
         /// </summary>
         public string shikimoriDomain { get; set; }
+
+        /// <summary>
+        /// Manual Jellyfin item -> AniList anime links.
+        /// </summary>
+        public AniListMapping[] AniListMappings { get; set; }
+
+        /// <summary>
+        /// True to inject the AniList rating UI into the Jellyfin web client (requires the File Transformation plugin,
+        /// or loading /AniSync/AniList/ClientScript manually through a JavaScript injector).
+        /// </summary>
+        public bool enableAniListWebUi { get; set; } = true;
     }
 }

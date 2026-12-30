@@ -4,4 +4,4 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 jellyfin-ani-sync/builds/
-/.idea/
+/.idea/dist/

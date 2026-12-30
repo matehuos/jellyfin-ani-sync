@@ -10,5 +10,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddHostedService<SessionServerEntry>();
         serviceCollection.AddHostedService<UserDataServerEntry>();
+        serviceCollection.AddHostedService<ClientScriptInjector>();
     }
 }

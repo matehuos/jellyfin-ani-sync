@@ -1,0 +1,14 @@
+{
+  "category": "General",
+  "changelog": "AniList: dar nota, status, progresso, reassistidos, notas e vínculo manual direto pelo Jellyfin Web; pop-up de nota ao completar um anime.",
+  "description": "Synchronize anime watch status between Jellyfin and anime tracking sites.",
+  "guid": "c78f11cf-93e6-4423-8c42-d2c255b70e47",
+  "name": "Ani-Sync",
+  "overview": "Synchronize anime watch status",
+  "owner": "vosmiic",
+  "targetAbi": "12.4.0.0",
+  "timestamp": "2026-12-30T00:00:00Z",
+  "version": "4.8.0.0",
+  "status": "Active",
+  "autoUpdate": false
+}

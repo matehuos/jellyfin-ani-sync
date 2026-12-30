@@ -119,7 +119,14 @@ namespace jellyfin_ani_sync {
                 }
 
                 (int? aniDbId, int? episodeOffset) aniDbId = (null, null);
-                if (_animeType == typeof(Episode)
+                // Manual AniList links (set from the web client) take precedence over every automatic method.
+                int? manualAniListId = AniListItemResolver.GetManualMapping(video);
+                if (manualAniListId != null) {
+                    _logger.LogInformation($"Manual AniList link found ({manualAniListId.Value}). Retrieving provider IDs from offline database...");
+                    _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromMetadataProvider(_httpClientFactory.CreateClient(NamedClient.Default), _logger, manualAniListId.Value, AnimeOfflineDatabaseHelpers.Source.Anilist)
+                              ?? new AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse();
+                    _apiIds.Anilist = manualAniListId.Value;
+                } else if (_animeType == typeof(Episode)
                         ? episode.ProviderIds != null &&
                           episode.Series.ProviderIds.ContainsKey("AniList") &&
                           episode.Season.IndexNumber.Value == 1 &&
@@ -188,6 +195,11 @@ namespace jellyfin_ani_sync {
                             break;
                         case ApiName.AniList:
                             ApiCallHelpers = new ApiCallHelpers(aniListApiCalls: new AniListApiCalls(_httpClientFactory, _loggerFactory, _serverApplicationHost, _httpContextAccessor, _memoryCache, _delayer, _userConfig));
+                            if (manualAniListId != null) {
+                                await CheckUserListAnimeStatus(manualAniListId.Value, _animeType == typeof(Episode) ? episode.IndexNumber.Value : 1, false);
+                                continue;
+                            }
+
                             if (_apiIds.Anilist != null && _apiIds.Anilist != 0 && (episode != null && episode.Season.IndexNumber.Value != 0)) {
                                 await CheckUserListAnimeStatus(_apiIds.Anilist.Value, _animeType == typeof(Episode)
                                         ? (aniDbId.episodeOffset != null
@@ -378,6 +390,14 @@ namespace jellyfin_ani_sync {
         /// If it is, then the first <see cref="AlternativeTitles.Synonyms">synonym</see>.<br/>
         /// If there isn't any, then the <see cref="AlternativeTitles.Ja">japanese title</see>.
         /// </returns>
+        /// <summary>
+        /// Ask the web client to show the "rate this anime" pop-up once an AniList entry is completed.
+        /// </summary>
+        private void QueueRatingPrompt(Anime anime) {
+            if (ApiName != ApiName.AniList || _userConfig == null) return;
+            RatingPromptQueue.Enqueue(_userConfig.UserId, anime.Id, GetAnimeTitle(anime));
+        }
+
         private static string GetAnimeTitle(Anime anime) {
             var title = string.IsNullOrWhiteSpace(anime.Title)
                 ? anime.AlternativeTitles.Synonyms.Count > 0
@@ -676,6 +696,7 @@ namespace jellyfin_ani_sync {
                             }
 
                             _logger.LogInformation($"({ApiName}) {(_animeType == typeof(Episode) ? "Series" : "Movie")} ({GetAnimeTitle(detectedAnime)}) complete, marking anime as complete{(ApiName != ApiName.Mal && (setRewatching != null && setRewatching.Value) ? ", increasing re-watch count by 1" : "")}");
+                            if (response != null) QueueRatingPrompt(detectedAnime);
                             if ((detectedAnime.MyListStatus.IsRewatching || (detectedAnime.NumEpisodes == 1 && detectedAnime.MyListStatus.Status == Status.Completed) || (setRewatching != null && setRewatching.Value)) && ApiName == ApiName.Mal) {
                                 // also increase number of times re-watched by 1
                                 // only way to get the number of times re-watched is by doing the update and capturing the response, and then re-updating for MAL :/
@@ -778,6 +799,7 @@ namespace jellyfin_ani_sync {
                             startDate: DateTime.Now,
                             endDate: DateTime.Now,
                             isShow: _animeType == typeof(Episode));
+                        if (response != null) QueueRatingPrompt(detectedAnime);
                     } else {
                         // not on last episodes so must still be watching
                         _logger.LogInformation($"({ApiName}) Adding new {(_animeType == typeof(Episode) ? "series" : "movie")} ({GetAnimeTitle(detectedAnime)}) to user list as watching with a progress of {episodeNumber.Value}");
