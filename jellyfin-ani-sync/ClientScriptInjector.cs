@@ -68,8 +68,10 @@ namespace jellyfin_ani_sync {
                 return contents;
             }
 
+            // Only touch real HTML documents; never append to anything else (e.g. JS chunks).
+            if (!contents.Contains("<html", StringComparison.OrdinalIgnoreCase)) return contents;
             int bodyEnd = contents.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-            return bodyEnd >= 0 ? contents.Insert(bodyEnd, ScriptTag) : contents + ScriptTag;
+            return bodyEnd >= 0 ? contents.Insert(bodyEnd, ScriptTag) : contents;
         }
     }
 }
